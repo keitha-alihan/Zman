@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.alihan.zman.data.Progress
 import com.alihan.zman.engine.Ex
 import com.alihan.zman.engine.LessonPlan
+import com.alihan.zman.engine.Roast
 import com.alihan.zman.engine.Sfx
 import com.alihan.zman.engine.TextMatch
 import com.alihan.zman.engine.Voice
@@ -57,10 +58,10 @@ fun rememberSpeechInput(onResult: (List<String>) -> Unit): () -> Unit {
     val ctx = LocalContext.current
     val cb = rememberUpdatedState(onResult)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        if (res.resultCode == Activity.RESULT_OK) {
-            val list = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) ?: arrayListOf()
-            cb.value(list.toList())
-        }
+        val list = if (res.resultCode == Activity.RESULT_OK)
+            res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) ?: arrayListOf()
+        else arrayListOf()
+        cb.value(list.toList())
     }
     return {
         Voice.stop()
@@ -95,6 +96,8 @@ fun LessonScreen(
     var combo by remember { mutableIntStateOf(0) }
     var finished by remember { mutableStateOf(false) }
     var confirmExit by remember { mutableStateOf(false) }
+    var fbLine by remember { mutableStateOf("") }
+    val quitLine = remember(confirmExit) { if (confirmExit) Roast.say(Roast.Ev.QUIT) else "" }
     val startTime = remember { System.currentTimeMillis() }
     val total = plan.exercises.size
     val solved = remember { mutableStateMapOf<Int, Boolean>() }
@@ -131,8 +134,14 @@ fun LessonScreen(
         if (ok) {
             solved[current] = true
             combo += 1; Sfx.correct(); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            fbLine = when {
+                combo >= 3 && combo % 3 == 0 -> Roast.say(Roast.Ev.COMBO)
+                kotlin.random.Random.nextInt(3) == 0 -> Roast.say(Roast.Ev.CORRECT)
+                else -> Roast.line(Roast.Ev.CORRECT)
+            }
         } else {
             combo = 0; Sfx.wrong(); haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            fbLine = Roast.say(Roast.Ev.WRONG)
             if (plan.mode != LessonPlan.Mode.PLACEMENT) queue.add(current) else solved[current] = true
         }
     }
@@ -191,6 +200,7 @@ fun LessonScreen(
                             is Ex.Build -> BuildEx(e, h, locked)
                             is Ex.Type -> TypeEx(e, h, locked)
                             is Ex.Speak -> SpeakEx(e, h, locked, onSkip = {
+                                fbLine = Roast.say(Roast.Ev.SKIP)
                                 skipped = true; checked = true; solved[idx] = true
                                 if (!firstTry.containsKey(idx)) firstTry[idx] = true
                             })
@@ -207,10 +217,8 @@ fun LessonScreen(
                     null -> Box(Modifier.fillMaxWidth().padding(20.dp)) {
                         ChunkyButton("KONTROL ET", Modifier.fillMaxWidth(), enabled = holder.ready) { doCheck() }
                     }
-                    true -> FeedbackPanel(
-                        ok = true, title = if (skipped) "Sorun değil, sonra deneriz 👍" else listOf("Harika! 🎉", "Süpersin! ✨", "Mükemmel! 💪", "Aynen böyle! 🚀").random(),
-                        answer = null, onNext = { next() })
-                    false -> FeedbackPanel(ok = false, title = "Doğru cevap:", answer = holder.answerText, onNext = { next() })
+                    true -> FeedbackPanel(ok = true, title = fbLine, answer = null, onNext = { next() })
+                    false -> FeedbackPanel(ok = false, title = fbLine, answer = holder.answerText, onNext = { next() })
                 }
             }
         }
@@ -220,8 +228,8 @@ fun LessonScreen(
         AlertDialog(
             onDismissRequest = { confirmExit = false },
             containerColor = Z.Card,
-            title = { Text("Dersten çıkılsın mı?", color = Z.Text, fontWeight = FontWeight.Bold) },
-            text = { Text("Bu dersteki ilerlemen kaydedilmeyecek.", color = Z.Sub) },
+            title = { Text(quitLine, color = Z.Text, fontWeight = FontWeight.Bold) },
+            text = { Text("Çıkarsan bu dersteki ilerlemen kaydedilmeyecek.", color = Z.Sub) },
             confirmButton = { TextButton({ confirmExit = false; Voice.stop(); onExit() }) { Text("ÇIK", color = Z.Coral, fontWeight = FontWeight.Bold) } },
             dismissButton = { TextButton({ confirmExit = false }) { Text("DEVAM ET", color = Z.Mint, fontWeight = FontWeight.Bold) } },
         )
@@ -238,12 +246,13 @@ private fun FeedbackPanel(ok: Boolean, title: String, answer: String?, onNext: (
             .padding(20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Mascot(64.dp, if (ok) Mood.CHEER else Mood.SAD)
+            Mascot(68.dp, if (ok) Mood.CHEER else Mood.ANGRY)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = color, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                if (answer != null) {
-                    Spacer(Modifier.height(4.dp))
+                Text(title, color = color, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                if (answer != null && answer.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text("Doğru cevap:", color = Z.Sub, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text(answer, color = Z.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -579,6 +588,7 @@ private fun SpeakEx(e: Ex.Speak, h: ExHolder, locked: Boolean, onSkip: () -> Uni
 
 @Composable
 private fun LessonComplete(plan: LessonPlan, earned: Int, accuracy: Float, seconds: Int, onContinue: () -> Unit) {
+    val doneLine = remember { Roast.say(if (accuracy >= 0.999f) Roast.Ev.PERFECT else Roast.Ev.DONE) }
     Box(Modifier.fillMaxSize().background(BgBrush)) {
         Sparkles(Modifier.fillMaxSize())
         Column(
@@ -586,8 +596,9 @@ private fun LessonComplete(plan: LessonPlan, earned: Int, accuracy: Float, secon
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
-            Mascot(200.dp, Mood.CHEER)
-            Spacer(Modifier.height(10.dp))
+            Mascot(190.dp, Mood.CHEER)
+            SpeechBubble(doneLine)
+            Spacer(Modifier.height(14.dp))
             Text(
                 when (plan.mode) {
                     LessonPlan.Mode.PLACEMENT -> "Sınav tamamlandı!"

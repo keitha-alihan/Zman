@@ -53,20 +53,33 @@ fun ExploreScreen(
     onStory: (Story) -> Unit,
     onBusiness: () -> Unit,
     onPlacement: () -> Unit,
+    onGame: (Game) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = 110.dp)) {
-        Text("Keşfet", color = Z.Text, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp)
-        Text("Derslerin dışında da öğren", color = Z.Sub, fontSize = 15.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Arena", color = Z.Text, fontWeight = FontWeight.Black, fontSize = 32.sp)
+                Text("Oyna, rekor kır, laf ye.", color = Z.Sub, fontSize = 15.sp)
+            }
+            Mascot(80.dp, Mood.SMUG)
+        }
+        Spacer(Modifier.height(14.dp))
+        Game.values().forEach { g ->
+            GameCard(g, progress.bests[g.id] ?: 0) { onGame(g) }
+            Spacer(Modifier.height(10.dp))
+        }
         Spacer(Modifier.height(16.dp))
+        SectionTitle("Daha fazlası")
+        Spacer(Modifier.height(10.dp))
 
         BigFeature("📷", "Kamerayla Öğren", "Bir eşyanın fotoğrafını çek, İngilizcesini söylesin",
-            listOf(Color(0xFF00C6A7), Color(0xFF1E5DD8)), onCamera)
+            listOf(Color(0xFF0EA5E9), Color(0xFF1E3A8A)), onCamera)
         Spacer(Modifier.height(12.dp))
         BigFeature("📦", "İş İngilizcesi", "Depo, ekip yönetimi, toplantı ve e-posta",
-            listOf(Color(0xFFFFB648), Color(0xFFE2557A)), onBusiness)
+            listOf(Color(0xFFF59E0B), Color(0xFF9A3412)), onBusiness)
         Spacer(Modifier.height(12.dp))
         BigFeature("🎯", "Seviye Tespit Sınavı", "Bildiğin üniteleri atla (15 soru)",
-            listOf(Color(0xFF8C7BFF), Color(0xFF3A2C9C)), onPlacement)
+            listOf(Color(0xFF6366F1), Color(0xFF312E81)), onPlacement)
 
         Spacer(Modifier.height(22.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

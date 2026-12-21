@@ -30,25 +30,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object Z {
-    val Bg = Color(0xFF0E1124)
-    val Bg2 = Color(0xFF151935)
-    val Card = Color(0xFF1A1F3D)
-    val Card2 = Color(0xFF232948)
-    val Line = Color(0xFF2E3560)
-    val Mint = Color(0xFF4DE8B0)
-    val MintDark = Color(0xFF1FAF7E)
-    val Violet = Color(0xFF8C7BFF)
-    val VioletDark = Color(0xFF5E4FD6)
-    val Coral = Color(0xFFFF6B81)
-    val CoralDark = Color(0xFFD94660)
-    val Gold = Color(0xFFFFC845)
-    val GoldDark = Color(0xFFD89B14)
-    val Sky = Color(0xFF45C3FF)
-    val SkyDark = Color(0xFF1C8FCC)
-    val Text = Color(0xFFF2F3FF)
-    val Sub = Color(0xFF9BA1C9)
-    val Locked = Color(0xFF2B3154)
-    val LockedDark = Color(0xFF1E2341)
+    val Bg = Color(0xFF0F172A)
+    val Bg2 = Color(0xFF131C33)
+    val Card = Color(0xFF1E293B)
+    val Card2 = Color(0xFF263449)
+    val Line = Color(0xFF334155)
+    val Mint = Color(0xFF34D399)
+    val MintDark = Color(0xFF059669)
+    val Violet = Color(0xFF818CF8)
+    val VioletDark = Color(0xFF4F46E5)
+    val Coral = Color(0xFFF87171)
+    val CoralDark = Color(0xFFDC2626)
+    val Gold = Color(0xFFFBBF24)
+    val GoldDark = Color(0xFFD97706)
+    val Sky = Color(0xFF38BDF8)
+    val SkyDark = Color(0xFF0284C7)
+    val Blue = Color(0xFF3B82F6)
+    val BlueDark = Color(0xFF1D4ED8)
+    val Text = Color(0xFFF1F5F9)
+    val Sub = Color(0xFF94A3B8)
+    val Locked = Color(0xFF253047)
+    val LockedDark = Color(0xFF1A2236)
 }
 
 @Composable
@@ -66,15 +68,15 @@ fun ZTheme(content: @Composable () -> Unit) {
     )
 }
 
-val BgBrush = Brush.verticalGradient(listOf(Color(0xFF1A1442), Z.Bg, Z.Bg))
+val BgBrush = Brush.verticalGradient(listOf(Color(0xFF14203D), Z.Bg, Z.Bg))
 
 @Composable
 fun ChunkyButton(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = Z.Mint,
-    dark: Color = Z.MintDark,
-    textColor: Color = Z.Bg,
+    color: Color = Z.Blue,
+    dark: Color = Z.BlueDark,
+    textColor: Color = Color.White,
     enabled: Boolean = true,
     height: Dp = 56.dp,
     onClick: () -> Unit,

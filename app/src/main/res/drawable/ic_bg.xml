@@ -8,9 +8,9 @@
             <gradient android:type="linear"
                 android:startX="0" android:startY="0"
                 android:endX="108" android:endY="108"
-                android:startColor="#FF2A1F6B"
-                android:endColor="#FF0E1124" />
+                android:startColor="#FF1E3A8A"
+                android:endColor="#FF0F172A" />
         </aapt:attr>
     </path>
-    <path android:fillColor="#338C7BFF" android:pathData="M54,54m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0" />
+    <path android:fillColor="#333B82F6" android:pathData="M54,54m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0" />
 </vector>

@@ -42,17 +42,17 @@ fun ChatHome(progress: Progress, onOpen: (Scenario) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = 110.dp)) {
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFFFF6B81), Color(0xFF8C3FD6))))
+                .background(Brush.linearGradient(listOf(Color(0xFFEF4444), Color(0xFF7F1D1D))))
         ) {
             Sparkles(Modifier.matchParentSize(), 16)
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Zumi ile Konuş", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text("Sesli sohbet et, hatalarını Türkçe açıklasın. Seviyen: ${progress.learnerLevel}",
+                    Text("Ağzı bozuk ama işini bilir. Konuş, hatanda laf yersin. Seviyen: ${progress.learnerLevel}",
                         color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
                 }
-                Mascot(96.dp, Mood.TALK)
+                Mascot(96.dp, Mood.ANGRY)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -162,7 +162,9 @@ fun ChatScreen(progress: Progress, scenario: Scenario, onBack: () -> Unit) {
                 }
                 msgs.add(ChatMsg(false, r.reply, r.replyTr))
                 suggestions = r.suggestions
-                if (progress.autoSpeak) Voice.speak(r.reply)
+                if (progress.autoSpeak) {
+                    if (r.correction.isNotBlank() && progress.voiceTr) Voice.speakTrThenEn(r.correction, r.reply) else Voice.speak(r.reply)
+                }
                 if (msgs.count { it.fromUser } == 1) progress.incChat()
                 if (msgs.count { it.fromUser } % 3 == 0 && text != null) progress.addXp(5)
             } catch (e: Exception) {
@@ -188,7 +190,7 @@ fun ChatScreen(progress: Progress, scenario: Scenario, onBack: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text("${scenario.emoji} ${scenario.title}", color = Z.Text, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                Text(if (loading) "Zumi düşünüyor…" else if (speaking) "Konuşuyor…" else "Çevrimiçi · ${progress.learnerLevel}", color = Z.Mint, fontSize = 12.sp)
+                Text(if (loading) "Zumi sana laf hazırlıyor…" else if (speaking) "Konuşuyor…" else "Sinirli · ${progress.learnerLevel}", color = Z.Mint, fontSize = 12.sp)
             }
             Text(if (progress.autoSpeak) "🔊" else "🔇", fontSize = 22.sp,
                 modifier = Modifier.clip(CircleShape).clickable { progress.updateAutoSpeak(!progress.autoSpeak); if (!progress.autoSpeak) Voice.stop() }.padding(8.dp))

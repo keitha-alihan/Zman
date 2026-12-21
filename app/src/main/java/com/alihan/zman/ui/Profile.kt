@@ -34,14 +34,14 @@ fun ProfileScreen(progress: Progress) {
         // header
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF4B36C9), Color(0xFF221A5C))))
+                .background(Brush.verticalGradient(listOf(Color(0xFF1D4ED8), Color(0xFF172554))))
         ) {
             Sparkles(Modifier.matchParentSize(), 30)
             Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Text("⚙️", fontSize = 24.sp, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { showSettings = true }.padding(6.dp))
                 }
-                Mascot(130.dp, Mood.CHEER)
+                Mascot(130.dp, Mood.SMUG)
                 Text(progress.name, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
                 Text("Seviye ${progress.learnerLevel} · ${progress.lessonsTotal} ders", color = Color.White.copy(alpha = 0.75f))
             }
@@ -163,6 +163,24 @@ private fun SettingsDialog(progress: Progress, onDismiss: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(16.dp))
+            Text("Zumi'nin ağzı", color = Z.Sub, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0 to "😇 Hafif", 1 to "😤 Orta", 2 to "🤬 Sert").forEach { (lv, label) ->
+                    val sel = progress.swearLevel == lv
+                    Text(label, color = if (sel) Z.Bg else Z.Text, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (sel) Z.Coral else Z.Card2)
+                            .clickable { progress.updateSwear(lv); com.alihan.zman.engine.Roast.level = lv; com.alihan.zman.engine.Roast.say(com.alihan.zman.engine.Roast.Ev.WRONG) }
+                            .padding(horizontal = 12.dp, vertical = 8.dp))
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Zumi Türkçe sesli konuşsun", color = Z.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Switch(progress.voiceTr, { progress.updateVoiceTr(it); com.alihan.zman.engine.Roast.voice = it },
+                    colors = SwitchDefaults.colors(checkedTrackColor = Z.Mint, checkedThumbColor = Color.White))
+            }
+            Spacer(Modifier.height(16.dp))
             Text("Konuşma hızı: ${"%.2f".format(rate)}x", color = Z.Sub, fontWeight = FontWeight.Bold)
             Slider(rate, { rate = it }, valueRange = 0.5f..1.3f,
                 colors = SliderDefaults.colors(thumbColor = Z.Mint, activeTrackColor = Z.Mint, inactiveTrackColor = Z.Line))
@@ -192,7 +210,7 @@ private fun SettingsDialog(progress: Progress, onDismiss: () -> Unit) {
                     if (confirmReset) { progress.resetAll(); onDismiss() } else confirmReset = true
                 }.padding(10.dp)
             )
-            Text("Zman v1 · Alihan için yapıldı 💚", color = Z.Sub, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("Zman v2 · Alihan için yapıldı 🐲", color = Z.Sub, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
     }
 }

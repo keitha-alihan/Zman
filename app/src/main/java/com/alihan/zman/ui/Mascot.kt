@@ -30,7 +30,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-enum class Mood { HAPPY, CHEER, SAD, THINK, TALK }
+enum class Mood { HAPPY, CHEER, SAD, THINK, TALK, ANGRY, SMUG }
 
 /** Zumi — Zman's little mint dragon. Drawn fully in code. */
 @Composable
@@ -51,6 +51,7 @@ fun Mascot(size: Dp, mood: Mood = Mood.HAPPY, modifier: Modifier = Modifier) {
         val w = this.size.width
         val h = this.size.height
         val jump = if (mood == Mood.CHEER) -h * 0.08f * bob else -h * 0.025f * bob
+        val shake = if (mood == Mood.ANGRY) (talk - 0.5f) * w * 0.03f else 0f
         val squash = if (mood == Mood.SAD) 0.96f else 1f
 
         // shadow
@@ -61,7 +62,7 @@ fun Mascot(size: Dp, mood: Mood = Mood.HAPPY, modifier: Modifier = Modifier) {
             size = Size(w * 0.54f * shadowScale, h * 0.07f)
         )
 
-        translate(0f, jump) {
+        translate(shake, jump) {
             val cx = w * 0.5f
             val cy = h * 0.56f
             val r = w * 0.32f
@@ -116,6 +117,16 @@ fun Mascot(size: Dp, mood: Mood = Mood.HAPPY, modifier: Modifier = Modifier) {
                     style = Stroke(r * 0.04f, cap = StrokeCap.Round))
             }
 
+            if (mood == Mood.ANGRY) {
+                drawOval(Color(0x55FF2D2D), topLeft = Offset(cx - r, cy - r), size = Size(r * 2, r * 1.1f))
+                // steam
+                for (k in 0..2) {
+                    val sx = cx + (k - 1) * r * 0.9f
+                    val sy = cy - r * (1.35f + 0.25f * ((bob + k * 0.33f) % 1f))
+                    drawCircle(Color.White.copy(alpha = 0.35f * (1f - (bob + k * 0.33f) % 1f)), r * (0.12f + 0.08f * ((bob + k * 0.33f) % 1f)), Offset(sx, sy))
+                }
+            }
+
             // spikes on head
             for (i in -1..1) {
                 val sx = cx + i * r * 0.22f
@@ -138,7 +149,8 @@ fun Mascot(size: Dp, mood: Mood = Mood.HAPPY, modifier: Modifier = Modifier) {
                         style = Stroke(r * 0.09f, cap = StrokeCap.Round))
                     return
                 }
-                val eh = r * 0.46f * blink
+                val lid = when (mood) { Mood.SMUG -> 0.6f; Mood.ANGRY -> 0.7f; else -> 1f }
+                val eh = r * 0.46f * blink * lid
                 drawOval(Color.White, Offset(ex - r * 0.21f, eyeY - eh / 2), Size(r * 0.42f, eh))
                 if (blink > 0.5f) {
                     val look = if (mood == Mood.THINK) Offset(r * 0.06f, -r * 0.08f) else Offset(r * 0.02f, r * 0.03f)
@@ -150,6 +162,25 @@ fun Mascot(size: Dp, mood: Mood = Mood.HAPPY, modifier: Modifier = Modifier) {
                 }
             }
             eye(cx - r * 0.32f); eye(cx + r * 0.32f)
+
+            // brows
+            val bc = Color(0xFF1B1E3A)
+            val bw = r * 0.075f
+            when (mood) {
+                Mood.ANGRY -> {
+                    drawLine(bc, Offset(cx - r * 0.58f, eyeY - r * 0.42f), Offset(cx - r * 0.12f, eyeY - r * 0.24f), bw * 1.3f, StrokeCap.Round)
+                    drawLine(bc, Offset(cx + r * 0.58f, eyeY - r * 0.42f), Offset(cx + r * 0.12f, eyeY - r * 0.24f), bw * 1.3f, StrokeCap.Round)
+                }
+                Mood.SMUG, Mood.HAPPY, Mood.TALK -> {
+                    drawLine(bc, Offset(cx - r * 0.55f, eyeY - r * 0.36f), Offset(cx - r * 0.14f, eyeY - r * 0.3f), bw, StrokeCap.Round)
+                    drawLine(bc, Offset(cx + r * 0.55f, eyeY - r * 0.46f), Offset(cx + r * 0.14f, eyeY - r * 0.32f), bw, StrokeCap.Round)
+                }
+                Mood.THINK -> {
+                    drawLine(bc, Offset(cx - r * 0.55f, eyeY - r * 0.4f), Offset(cx - r * 0.14f, eyeY - r * 0.4f), bw, StrokeCap.Round)
+                    drawLine(bc, Offset(cx + r * 0.55f, eyeY - r * 0.5f), Offset(cx + r * 0.14f, eyeY - r * 0.36f), bw, StrokeCap.Round)
+                }
+                else -> {}
+            }
 
             // cheeks
             drawOval(Z.Coral.copy(alpha = 0.45f), Offset(cx - r * 0.78f, cy - r * 0.02f), Size(r * 0.28f, r * 0.16f))
@@ -170,6 +201,18 @@ fun Mascot(size: Dp, mood: Mood = Mood.HAPPY, modifier: Modifier = Modifier) {
                     drawOval(Color(0xFF1B1E3A), Offset(cx - r * 0.12f, my - r * 0.02f), Size(r * 0.24f, r * o * 1.4f))
                 }
                 Mood.THINK -> drawLine(Color(0xFF1B1E3A), Offset(cx - r * 0.1f, my + r * 0.06f), Offset(cx + r * 0.12f, my + r * 0.03f), r * 0.06f, StrokeCap.Round)
+                Mood.ANGRY -> {
+                    drawRoundRect(Color(0xFF1B1E3A), Offset(cx - r * 0.24f, my - r * 0.02f), Size(r * 0.48f, r * (0.16f + 0.06f * talk)),
+                        androidx.compose.ui.geometry.CornerRadius(r * 0.06f))
+                    drawRect(Color.White, Offset(cx - r * 0.2f, my + r * 0.01f), Size(r * 0.4f, r * 0.05f))
+                }
+                Mood.SMUG -> {
+                    val sm = Path().apply {
+                        moveTo(cx - r * 0.18f, my + r * 0.06f)
+                        quadraticBezierTo(cx + r * 0.05f, my + r * 0.14f, cx + r * 0.24f, my - r * 0.04f)
+                    }
+                    drawPath(sm, Color(0xFF1B1E3A), style = Stroke(r * 0.065f, cap = StrokeCap.Round))
+                }
                 Mood.HAPPY -> drawArc(Color(0xFF1B1E3A), 20f, 140f, false,
                     topLeft = Offset(cx - r * 0.2f, my - r * 0.12f), size = Size(r * 0.4f, r * 0.26f),
                     style = Stroke(r * 0.065f, cap = StrokeCap.Round))
@@ -234,7 +277,7 @@ fun Sparkles(modifier: Modifier = Modifier, count: Int = 24) {
     val t by inf.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(4000, easing = LinearEasing)), label = "t")
     Canvas(modifier) {
         stars.forEach { (x, y, ph) ->
-            val a = 0.25f + 0.35f * ((sin(t + ph * 6f) + 1f) / 2f)
+            val a = 0.08f + 0.22f * ((sin(t + ph * 6f) + 1f) / 2f)
             drawCircle(Color.White.copy(alpha = a), 1.5f + ph * 2f, Offset(x * size.width, y * size.height))
         }
     }

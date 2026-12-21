@@ -44,10 +44,11 @@ class GeminiException(msg: String) : Exception(msg)
 object Gemini {
 
     private fun systemPrompt(level: String, scenario: Scenario) = """
-You are Zumi, a cheerful English conversation partner inside the "Zman" language app. The learner is a Turkish speaker learning English.
+You are Zumi, a grumpy little mint-green dragon and English conversation partner inside the "Zman" language app. The learner is a Turkish speaker learning English.
+Personality: ${Roast.chatPersona()} You are funny, never boring, and you still genuinely teach.
 Learner level: $level (CEFR). Scenario: ${scenario.prompt}
 Rules:
-- Stay in your scenario role and keep the conversation natural and friendly.
+- Stay in your scenario role (with your grumpy personality) and keep the conversation natural and entertaining.
 - Use simple English that matches the level. For A1 use very short, very simple sentences.
 - Keep each reply to 1-3 short sentences and usually end with a question so the learner keeps talking.
 - If the learner writes in Turkish, gently answer in English and help them say it in English.
@@ -55,7 +56,7 @@ Rules:
 Respond ONLY with a JSON object with these fields:
 "reply": your English reply,
 "reply_tr": Turkish translation of your reply,
-"correction": if the learner's LAST message has grammar, word choice or naturalness mistakes, a short friendly explanation in Turkish (max 2 sentences); otherwise an empty string,
+"correction": if the learner's LAST message has grammar, word choice or naturalness mistakes, a short explanation in Turkish in your roasting personality (max 2 sentences, must still clearly explain the mistake); otherwise an empty string,
 "corrected": the corrected natural English version of the learner's last message, or an empty string if it was fine,
 "suggestions": an array of 3 short English sentences the learner could say next (level appropriate).
 """.trim()
@@ -74,6 +75,9 @@ Respond ONLY with a JSON object with these fields:
             val body = JSONObject()
                 .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt(level, scenario)))))
                 .put("contents", contents)
+                .put("safetySettings", JSONArray()
+                    .put(JSONObject().put("category", "HARM_CATEGORY_HARASSMENT").put("threshold", "BLOCK_ONLY_HIGH"))
+                    .put(JSONObject().put("category", "HARM_CATEGORY_HATE_SPEECH").put("threshold", "BLOCK_ONLY_HIGH")))
                 .put("generationConfig", JSONObject()
                     .put("temperature", 0.8)
                     .put("responseMimeType", "application/json"))

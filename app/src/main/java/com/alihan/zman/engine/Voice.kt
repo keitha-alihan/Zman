@@ -19,9 +19,25 @@ object Voice {
     var rate = 0.95f
     val speaking = mutableStateOf(false)
     private var pending: String? = null
+    private var trTts: TextToSpeech? = null
+    private var trReady = false
 
     fun init(context: Context) {
         if (tts != null) return
+        trTts = TextToSpeech(context.applicationContext) { st ->
+            if (st == TextToSpeech.SUCCESS) {
+                val r = trTts?.setLanguage(Locale("tr", "TR"))
+                trReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
+                trTts?.setPitch(0.85f)
+                trTts?.setSpeechRate(1.12f)
+                trTts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) { speaking.value = true }
+                    override fun onDone(utteranceId: String?) { speaking.value = false }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { speaking.value = false }
+                })
+            }
+        }
         tts = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val t = tts ?: return@TextToSpeech
@@ -52,11 +68,33 @@ object Voice {
     fun speak(text: String, slow: Boolean = false) {
         val t = tts
         if (t == null || !ready) { pending = text; return }
+        trTts?.stop()
         t.setSpeechRate(if (slow) 0.55f else rate)
         t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "z" + System.nanoTime())
     }
 
-    fun stop() { tts?.stop(); speaking.value = false }
+    /** Zumi'nin Türkçe laf sokması */
+    fun speakTr(text: String) {
+        val t = trTts ?: return
+        if (!trReady) return
+        tts?.stop()
+        val clean = text.replace("amk", "amk").replace("…", ", ")
+        t.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "tr" + System.nanoTime())
+    }
+
+    /** Önce Türkçe laf, sonra İngilizce cümle */
+    fun speakTrThenEn(tr: String, en: String) {
+        val t = trTts
+        if (t == null || !trReady) { speak(en); return }
+        t.speak(tr, TextToSpeech.QUEUE_FLUSH, null, "tr" + System.nanoTime())
+        thread {
+            Thread.sleep(300)
+            while (t.isSpeaking) Thread.sleep(100)
+            speak(en)
+        }
+    }
+
+    fun stop() { tts?.stop(); trTts?.stop(); speaking.value = false }
 }
 
 object Sfx {

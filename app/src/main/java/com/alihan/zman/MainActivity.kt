@@ -41,6 +41,7 @@ sealed class Screen {
     data object Camera : Screen()
     data object Business : Screen()
     data object Onboarding : Screen()
+    data class GamePlay(val game: Game) : Screen()
 }
 
 class MainActivity : ComponentActivity() {
@@ -51,6 +52,8 @@ class MainActivity : ComponentActivity() {
         progress = Progress(this)
         Voice.init(this)
         Voice.rate = progress.speechRate
+        com.alihan.zman.engine.Roast.level = progress.swearLevel
+        com.alihan.zman.engine.Roast.voice = progress.voiceTr
         setContent { ZTheme { ZmanApp(progress) } }
     }
 
@@ -99,6 +102,7 @@ fun ZmanApp(progress: Progress) {
                 is Screen.Chat -> ChatScreen(progress, s.scenario) { screen = Screen.Tabs }
                 is Screen.StoryView -> StoryScreen(s.story, progress) { screen = Screen.Tabs }
                 Screen.Camera -> CameraScreen(progress) { screen = Screen.Tabs }
+                is Screen.GamePlay -> GameScreen(s.game, progress) { screen = Screen.Tabs }
                 Screen.Business -> BusinessScreen(progress, onBack = { screen = Screen.Tabs }) { u, i ->
                     screen = Screen.Lesson(LessonFactory.lesson(u, i), Screen.Business)
                 }
@@ -130,10 +134,10 @@ fun ZmanApp(progress: Progress) {
 private data class TabItem(val emoji: String, val label: String, val color: Color)
 
 private val tabs = listOf(
-    TabItem("🏠", "Yol", Z.Mint),
+    TabItem("🏠", "Plan", Z.Sky),
     TabItem("🔁", "Tekrar", Z.Gold),
-    TabItem("💬", "Konuş", Z.Coral),
-    TabItem("🧭", "Keşfet", Z.Sky),
+    TabItem("💬", "Konuş", Z.Mint),
+    TabItem("💀", "Arena", Z.Coral),
     TabItem("👤", "Profil", Z.Violet),
 )
 
@@ -143,7 +147,17 @@ private fun Tabs(progress: Progress, tab: Int, setTab: (Int) -> Unit, go: (Scree
     Box(Modifier.fillMaxSize().background(BgBrush).systemBarsPadding()) {
         Box(Modifier.fillMaxSize()) {
             when (tab) {
-                0 -> HomeScreen(progress) { u, i -> go(Screen.Lesson(LessonFactory.lesson(u, i), Screen.Tabs)) }
+                0 -> HomeScreen(
+                    progress,
+                    onStart = { u, i -> go(Screen.Lesson(LessonFactory.lesson(u, i), Screen.Tabs)) },
+                    onReview = {
+                        val due = progress.dueWords()
+                        val ids = if (due.isNotEmpty()) due.shuffled().take(12) else progress.weakestWords(10)
+                        val words = ids.mapNotNull { progress.wordFor(it) }
+                        if (words.isNotEmpty()) go(Screen.Lesson(LessonFactory.review(words), Screen.Tabs))
+                    },
+                    onTab = setTab,
+                )
                 1 -> ReviewScreen(progress) { ids ->
                     val words = ids.mapNotNull { progress.wordFor(it) }
                     if (words.isNotEmpty()) go(Screen.Lesson(LessonFactory.review(words), Screen.Tabs))
@@ -155,6 +169,7 @@ private fun Tabs(progress: Progress, tab: Int, setTab: (Int) -> Unit, go: (Scree
                     onStory = { go(Screen.StoryView(it)) },
                     onBusiness = { go(Screen.Business) },
                     onPlacement = { go(Screen.Lesson(LessonFactory.placement(), Screen.Tabs)) },
+                    onGame = { go(Screen.GamePlay(it)) },
                 )
                 else -> ProfileScreen(progress)
             }
@@ -208,14 +223,17 @@ private fun Onboarding(progress: Progress, onZero: (Int) -> Unit, onPlacement: (
                 when (st) {
                     0 -> {
                         Spacer(Modifier.weight(1f))
-                        Mascot(220.dp, Mood.CHEER)
+                        Mascot(220.dp, Mood.SMUG)
                         Spacer(Modifier.height(10.dp))
-                        Text("Zman", color = Z.Mint, fontWeight = FontWeight.Black, fontSize = 52.sp, letterSpacing = 2.sp)
-                        Text("Merhaba ${progress.name}! Ben Zumi 🐲", color = Z.Text, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, textAlign = TextAlign.Center)
+                        Text("Zman", color = Z.Sky, fontWeight = FontWeight.Black, fontSize = 52.sp, letterSpacing = 2.sp)
+                        Text("Ben Zumi. Hoş geldin ${progress.name} 🐲", color = Z.Text, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(8.dp))
-                        Text("Seninle sıfırdan İngilizce öğreneceğiz.\nDinle, konuş, oyna. Tamamen ücretsiz.", color = Z.Sub, fontSize = 16.sp, textAlign = TextAlign.Center)
+                        Text("Sana sıfırdan İngilizce öğreteceğim.\nAma uyarayım: ağzım bozuk, hata yaparsan laf yersin. 😤", color = Z.Sub, fontSize = 16.sp, textAlign = TextAlign.Center)
                         Spacer(Modifier.weight(1f))
-                        ChunkyButton("HADİ BAŞLAYALIM", Modifier.fillMaxWidth()) { step = 1 }
+                        ChunkyButton("TAMAM, KABUL", Modifier.fillMaxWidth(), color = Z.Blue, dark = Z.BlueDark, textColor = Color.White) {
+                            com.alihan.zman.engine.Voice.speakTr("Güzel. O zaman başlayalım, ağlamak yok.")
+                            step = 1
+                        }
                     }
                     1 -> {
                         Spacer(Modifier.height(20.dp))

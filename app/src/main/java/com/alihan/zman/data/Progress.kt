@@ -55,6 +55,13 @@ class Progress(context: Context) {
         private set
     var autoSpeak by mutableStateOf(prefs.getBoolean("autoSpeak", true))
         private set
+    var swearLevel by mutableIntStateOf(prefs.getInt("swearLevel", 2))
+        private set
+    var voiceTr by mutableStateOf(prefs.getBoolean("voiceTr", true))
+        private set
+    val bests = mutableStateMapOf<String, Int>()
+    val tasksToday = mutableStateMapOf<String, Int>()
+    private var tasksDay: String = prefs.getString("tasksDay", "") ?: ""
 
     val lessonsDone = mutableStateMapOf<String, Int>()
     val dailyXp = mutableStateMapOf<String, Int>()
@@ -72,6 +79,8 @@ class Progress(context: Context) {
             val a = o.getJSONArray(k); customWords[k] = CustomWord(k, a.getString(0), a.getString(1), a.getString(2))
         }
         loadObj("stories") { _, k -> storiesDone[k] = true }
+        loadObj("bests") { o, k -> bests[k] = o.getInt(k) }
+        if (prefs.getString("tasksDay", "") == dayKey()) loadObj("tasks") { o, k -> tasksToday[k] = o.getInt(k) }
         checkStreakBroken()
     }
 
@@ -103,6 +112,11 @@ class Progress(context: Context) {
         e.putInt("cameraCount", cameraCount)
         e.putInt("perfectLessons", perfectLessons)
         e.putBoolean("autoSpeak", autoSpeak)
+        e.putInt("swearLevel", swearLevel)
+        e.putBoolean("voiceTr", voiceTr)
+        e.putString("bests", JSONObject().apply { bests.forEach { (k, v) -> put(k, v) } }.toString())
+        e.putString("tasksDay", tasksDay)
+        e.putString("tasks", JSONObject().apply { tasksToday.forEach { (k, v) -> put(k, v) } }.toString())
         e.putString("lessonsDone", JSONObject().apply { lessonsDone.forEach { (k, v) -> put(k, v) } }.toString())
         e.putString("dailyXp", JSONObject().apply { dailyXp.forEach { (k, v) -> put(k, v) } }.toString())
         e.putString("srs", JSONObject().apply {
@@ -170,10 +184,12 @@ class Progress(context: Context) {
         lessonsTotal += 1
         if (perfect) perfectLessons += 1
         learnWords(words)
+        markTask("lesson")
         addXp(earned)
     }
 
     fun finishPractice(earned: Int, perfect: Boolean) {
+        markTask("review")
         lessonsTotal += 1
         if (perfect) perfectLessons += 1
         addXp(earned)
@@ -239,9 +255,34 @@ class Progress(context: Context) {
         return true
     }
 
+    // ---------- daily plan & games ----------
+    fun task(name: String): Int {
+        if (tasksDay != dayKey()) return 0
+        return tasksToday[name] ?: 0
+    }
+
+    fun markTask(name: String) {
+        val today = dayKey()
+        if (tasksDay != today) { tasksToday.clear(); tasksDay = today }
+        tasksToday[name] = (tasksToday[name] ?: 0) + 1
+        saveAll()
+    }
+
+    /** returns true if new record */
+    fun submitScore(game: String, score: Int): Boolean {
+        val old = bests[game] ?: 0
+        markTask("game")
+        if (score > old) { bests[game] = score; saveAll(); return true }
+        saveAll()
+        return false
+    }
+
+    fun updateSwear(v: Int) { swearLevel = v; saveAll() }
+    fun updateVoiceTr(v: Boolean) { voiceTr = v; saveAll() }
+
     // ---------- misc ----------
-    fun markStory(id: String) { storiesDone[id] = true; saveAll() }
-    fun incChat() { chatCount += 1; saveAll() }
+    fun markStory(id: String) { storiesDone[id] = true; markTask("story") }
+    fun incChat() { chatCount += 1; markTask("chat") }
     fun incCamera() { cameraCount += 1; saveAll() }
 
     fun finishOnboarding(goal: Int) { dailyGoal = goal; onboarded = true; saveAll() }

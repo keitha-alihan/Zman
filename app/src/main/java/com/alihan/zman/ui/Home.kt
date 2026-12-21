@@ -33,6 +33,7 @@ import com.alihan.zman.data.Content
 import com.alihan.zman.data.CourseUnit
 import com.alihan.zman.data.Progress
 import com.alihan.zman.engine.Voice
+import com.alihan.zman.engine.Roast
 
 @Composable
 fun TopStats(progress: Progress) {
@@ -53,39 +54,91 @@ fun TopStats(progress: Progress) {
 }
 
 @Composable
-fun HomeScreen(progress: Progress, onStart: (CourseUnit, Int) -> Unit) {
+fun HomeScreen(
+    progress: Progress,
+    onStart: (CourseUnit, Int) -> Unit,
+    onReview: () -> Unit,
+    onTab: (Int) -> Unit,
+) {
     Column(Modifier.fillMaxSize()) {
         TopStats(progress)
         UnitPath(Content.mainUnits, progress, onStart) {
-            DailyCard(progress)
+            PlanCard(progress, onStart, onReview, onTab)
         }
     }
 }
 
+private data class PlanTask(val key: String, val emoji: String, val title: String, val sub: String, val xp: String, val action: () -> Unit)
+
 @Composable
-private fun DailyCard(progress: Progress) {
-    val goal = progress.dailyGoal
-    val today = progress.todayXp
-    Box(
+private fun PlanCard(progress: Progress, onStart: (CourseUnit, Int) -> Unit, onReview: () -> Unit, onTab: (Int) -> Unit) {
+    val nextUnit = Content.mainUnits.firstOrNull { progress.isUnitUnlocked(it) && progress.done(it.id) < Content.LESSONS_PER_UNIT }
+    val tasks = buildList {
+        if (nextUnit != null) {
+            val li = progress.done(nextUnit.id)
+            add(PlanTask("lesson", "📘", "Sıradaki dersi bitir", "${nextUnit.title} · " + if (li == 4) "Ünite sınavı" else "Ders ${li + 1}", "+15 XP") { onStart(nextUnit, li) })
+        }
+        if (progress.srs.isNotEmpty()) add(PlanTask("review", "🔁", "Kelimeleri tekrar et", "${progress.dueWords().size} kelime bekliyor", "+10 XP") { onReview() })
+        else add(PlanTask("story", "📖", "Bir hikâye oku", "Arena > Hikâyeler", "+20 XP") { onTab(3) })
+        add(PlanTask("game", "💀", "Arena'da bir oyun oyna", "Speak or Die seni bekliyor", "+XP") { onTab(3) })
+        add(PlanTask("chat", "💬", "Zumi ile konuş", "Bir senaryo seç, laf yemeye hazır ol", "+5 XP") { onTab(2) })
+    }
+    val doneCount = tasks.count { progress.task(it.key) > 0 }
+    val allDone = doneCount == tasks.size
+    val line = remember(allDone) { Roast.line(if (allDone) Roast.Ev.PLAN_DONE else Roast.Ev.PLAN_TODO) }
+    LaunchedEffect(Unit) {
+        if (!Roast.greeted) { Roast.greeted = true; kotlinx.coroutines.delay(700); if (Roast.voice) com.alihan.zman.engine.Voice.speakTr(line) }
+    }
+
+    Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF3B2C8F), Color(0xFF1B2A5C))))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
+            .background(Z.Card).border(1.dp, Z.Line, RoundedCornerShape(24.dp))
     ) {
-        Sparkles(Modifier.matchParentSize(), 14)
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Günaydın, ${progress.name}!".takeIf { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) < 12 }
-                    ?: "Selam, ${progress.name}!", color = Z.Text, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    if (today >= goal) "Günlük hedefini tamamladın! 🎉" else "Günlük hedef: $today / $goal XP",
-                    color = Z.Sub, fontSize = 14.sp
-                )
-                Spacer(Modifier.height(10.dp))
-                GradientBar(today.toFloat() / goal, Modifier.fillMaxWidth(), listOf(Z.Gold, Z.Coral))
-            }
+        Row(
+            Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF1E3A8A), Color(0xFF172554)))).padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Mascot(78.dp, if (allDone) Mood.CHEER else Mood.ANGRY)
             Spacer(Modifier.width(8.dp))
-            Mascot(84.dp, if (today >= goal) Mood.CHEER else Mood.HAPPY)
+            Column(Modifier.weight(1f)) {
+                Text("BUGÜNKÜ PLAN · $doneCount/${tasks.size}", color = Z.Sky, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, letterSpacing = 1.5.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(line, color = Z.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                    modifier = Modifier.clickable { com.alihan.zman.engine.Voice.speakTr(line) })
+            }
+        }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            tasks.forEach { t ->
+                val done = progress.task(t.key) > 0
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(16.dp))
+                        .background(if (done) Z.Mint.copy(alpha = 0.08f) else Color.Transparent)
+                        .clickable { t.action() }.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.size(28.dp).clip(CircleShape).background(if (done) Z.Mint else Color.Transparent)
+                            .border(2.dp, if (done) Z.Mint else Z.Line, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) { if (done) Text("✓", color = Z.Bg, fontWeight = FontWeight.Black, fontSize = 15.sp) }
+                    Spacer(Modifier.width(12.dp))
+                    Text(t.emoji, fontSize = 22.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(t.title, color = if (done) Z.Sub else Z.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(t.sub, color = Z.Sub, fontSize = 12.sp)
+                    }
+                    Text(t.xp, color = Z.Gold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                    Text("  ›", color = Z.Sub, fontSize = 20.sp)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp)) {
+                Text("🎯 ${progress.todayXp}/${progress.dailyGoal} XP", color = Z.Sub, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(10.dp))
+                GradientBar(progress.todayXp.toFloat() / progress.dailyGoal, Modifier.weight(1f), listOf(Z.Blue, Z.Sky))
+            }
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
@@ -315,7 +368,7 @@ fun ReviewScreen(progress: Progress, onStartReview: (List<String>) -> Unit) {
         item {
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF6A4BFF), Color(0xFF2A1F6B))))
+                    .background(Brush.linearGradient(listOf(Color(0xFF2563EB), Color(0xFF1E3A8A))))
             ) {
                 Sparkles(Modifier.matchParentSize(), 18)
                 Column(Modifier.padding(20.dp)) {
