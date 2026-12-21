@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Zman" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/zman_bg</item>
+        <item name="android:statusBarColor">@color/zman_bg</item>
+        <item name="android:navigationBarColor">@color/zman_bg</item>
+    </style>
+</resources>
