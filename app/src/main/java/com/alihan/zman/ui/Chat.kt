@@ -175,7 +175,7 @@ fun ChatScreen(progress: Progress, scenario: Scenario, onBack: () -> Unit) {
     val listen = rememberSpeechInput { results -> results.firstOrNull()?.let { send(it) } }
 
     LaunchedEffect(progress.apiKey) { if (progress.apiKey.isNotBlank() && msgs.isEmpty() && !loading) send(null) }
-    LaunchedEffect(msgs.size, loading) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size + 1) }
+    LaunchedEffect(msgs.size, loading) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
 
     Column(Modifier.fillMaxSize().background(BgBrush).systemBarsPadding().imePadding()) {
         // top bar
